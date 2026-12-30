@@ -39,7 +39,7 @@ function quad(p) {
   return `matrix3d(${h[0]},${h[3]},0,${h[6]},${h[1]},${h[4]},0,${h[7]},0,0,1,0,${h[2]},${h[5]},0,1)`;
 }
 export function stamp() {
-  const name = prefs.get("name", "") || "little wins";
+  const name = prefs.get("name", "") || "diary";
   for (const e of [el.stamp, el.stampFlat]) {
     e.textContent = name;
     e.style.fontSize = "62px";

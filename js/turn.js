@@ -106,7 +106,7 @@ function render() {
   curl.style.opacity = k; cast.style.opacity = k;
   const u = m.u;
   const air = k * (0.55 + 0.45 * Math.sin(Math.PI * prog));     // highest, so darkest and softest, half way over
-  drop.style.filter = `drop-shadow(${(n.x * 0.7 * u * air).toFixed(2)}px ${((0.35 + n.y * 0.3) * u * air).toFixed(2)}px ${((0.3 + 2.3 * air) * u).toFixed(2)}px rgba(40,28,14,${(0.42 * air).toFixed(3)}))`;
+  drop.style.filter = matchMedia("(pointer: coarse)").matches ? "none" : `drop-shadow(${(n.x * 0.7 * u * air).toFixed(2)}px ${((0.35 + n.y * 0.3) * u * air).toFixed(2)}px ${((0.3 + 2.3 * air) * u).toFixed(2)}px rgba(40,28,14,${(0.42 * air).toFixed(3)}))`;
 }
 
 // ---------------------------------------------------------------- one turn

@@ -9,8 +9,10 @@ const newId = () => Date.now().toString(36) + "-" + Math.random().toString(36).s
 
 // Any picture a browser can decode becomes a PNG, at most 2600 px on its long side.
 export async function toPng(blob) {
-  const bmp = await createImageBitmap(blob);
-  const k = Math.min(1, 2600 / Math.max(bmp.width, bmp.height));
+  const bmp = await createImageBitmap(blob).catch(() => new Promise((ok, bad) => {
+    const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error("this photo format is not supported (HEIC?)")); i.src = URL.createObjectURL(blob); }));
+  const photo = blob.type !== "image/png";
+  const k = Math.min(1, (photo ? 1800 : 2600) / Math.max(bmp.width, bmp.height));
   if (k === 1 && blob.type === "image/png") {          // already what we keep: no need to draw and encode it again
     const same = { png: blob.slice(0, blob.size, "image/png"), width: bmp.width, height: bmp.height };
     bmp.close?.();
@@ -20,7 +22,7 @@ export async function toPng(blob) {
   c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
   c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
   bmp.close?.();
-  const png = await new Promise((r) => c.toBlob(r, "image/png"));
+  const png = await new Promise((r) => c.toBlob(r, photo ? "image/jpeg" : "image/png", 0.86));
   if (!png) throw new Error("could not read that picture");
   return { png, width: c.width, height: c.height };
 }

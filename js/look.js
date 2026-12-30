@@ -144,7 +144,7 @@ async function build() {
 export async function openLook() {
   if (ui.modal || book.state !== "open" || !panel.hidden) return;
   await build();
-  const R = book.meta.open.rightPage;                   // sits on the right page, under the Aa
+  const R = innerWidth < 700 && book.pan < 0.5 ? book.meta.open.leftPage : book.meta.open.rightPage;                   // sits on the right page, under the Aa
   panel.style.right = ((1 - R.x - R.w) * 100 + 1.6).toFixed(2) + "%";
   panel.style.top = (R.y * 100 + 7).toFixed(2) + "%";
   panel.hidden = false;

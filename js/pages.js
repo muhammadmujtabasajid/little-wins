@@ -93,7 +93,7 @@ function build(spread, side) {
   if ((!pages.wins.length || onlyExample) && spread === 0 && side === 1)
     el.append(make("div", "firstline", onlyExample ? "that one is an example. drop a screenshot on the book and yours gets taped in here"
       : "drop a screenshot on the book and it gets taped in here"));
-  if (side === 1) el.append(make("div", "aa", "Aa"));
+  el.append(make("div", "aa", "Aa"));
 
   el.dataset.spread = spread;
   return el;
@@ -114,6 +114,7 @@ export function tidy() {
     for (const side of [0, 1]) { keep.add(s + ":" + side); pageEl(s, side); }
   }
   for (const [key, el] of built) if (!keep.has(key)) { el.remove(); built.delete(key); }
+  if (pages.wins.length) prefs.set("at", pages.spread);
   $("flat").classList.toggle("marked", pages.spread === latest());   // the ribbon keeps your place: the latest spread
 }
 

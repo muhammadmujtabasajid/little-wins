@@ -140,7 +140,7 @@ onStep((dir) => {
 
 async function openDiary() {
   if (book.state !== "shut" || ui.modal) return;
-  book.pan = panAim = pageFor(pages.spread);
+  book.pan = panAim = prefs.get("pan", pageFor(pages.spread));
   setIgnore(false);
   const hovered = bookEl.classList.contains("hover");
   bookEl.classList.remove("hover");
@@ -149,6 +149,7 @@ async function openDiary() {
 async function closeDiary() {
   if (book.state !== "open" || ui.modal) return;
   closeLook();
+  prefs.set("pan", panAim ?? book.pan);
   await settled();                                    // a page in the air lands first
   if (!(await close())) return;
   settle();
@@ -244,13 +245,13 @@ function pieces(text, per = 22, max = 4) {
 }
 const after = (iso, i) => new Date(new Date(iso).getTime() + i).toISOString();
 async function keep(entry, how = "show") {
-  const parts = entry.kind === "note" ? pieces(entry.text) : [];
+  const parts = [];
   if (parts.length < 2) return keepOne(entry, how);
   const at = entry.createdAt || new Date().toISOString();
   for (let i = 0; i < parts.length; i++) await keepOne({ ...entry, text: parts[i], createdAt: after(at, i) }, i < parts.length - 1 ? "quiet" : how);
 }
 async function saveText(w, text) {
-  const parts = w.kind === "note" ? pieces(text) : [];
+  const parts = [];
   if (parts.length < 2) return app.store.update(w, { text });
   await app.store.update(w, { text: parts[0] });
   for (let i = 1; i < parts.length; i++) app.wins.push(await app.store.add({ kind: "note", text: parts[i], createdAt: after(w.createdAt, i) }));
@@ -273,7 +274,7 @@ async function keepOne(entry, how = "show") {
 // Several pictures at once all go in, in order. The last few are taped in one after another; a long run before them is not played out.
 async function addPictures(files) {
   const now = new Date().toISOString();
-  const list = [...files].map((f) => ({ f, at: taken(f) })).sort((a, b) => ((a.at || now) < (b.at || now) ? -1 : (a.at || now) > (b.at || now) ? 1 : 0));
+  const list = [...files].map((f) => ({ f, at: /screenshot/i.test(f.name) ? taken(f) : undefined })).sort((a, b) => ((a.at || now) < (b.at || now) ? -1 : (a.at || now) > (b.at || now) ? 1 : 0));
   const shown = 4, from = list.length - shown, before = app.wins.length;
   for (let i = 0; i < list.length; i++) {
     if (from > 0 && i < from) say(`taping in ${i + 1} of ${list.length}\u2026`, 0);
@@ -296,7 +297,7 @@ $("flat").addEventListener("lwa-press", (e) => {      // the pencilled frame on 
 function pickPictures() {
   const input = $("pics");
   input.value = "";
-  input.onchange = () => { const files = [...(input.files || [])].filter((f) => f.type.startsWith("image/")); if (files.length) addPictures(files); };
+  input.onchange = () => { const files = [...(input.files || [])].filter((f) => !f.type || f.type.startsWith("image/")); if (files.length) addPictures(files); };
   input.click();
 }
 // The add animation, over everything else. One at a time; a second win waits its turn.
@@ -409,7 +410,7 @@ addEventListener("paste", (e) => {
 async function loadWins() {
   try { app.wins = await app.store.list(); }
   catch (err) { app.wins = []; say("could not read your wins: " + (err.message || err), 0); }
-  whenIdle(() => setWins(app.wins, app.store));
+  whenIdle(() => { const at = prefs.get("at", null); if (at !== null) pages.spread = at; setWins(app.wins, app.store, { jump: at === null }); });
 }
 async function useFiles() {
   const files = fileStorage(app.desktop);
@@ -713,3 +714,24 @@ $("twoBtn").addEventListener("click", () => {
   prefs.set("two", !prefs.get("two", false));
   dispatchEvent(new Event("resize"));
 });
+
+// camera, lists, keyboard, app shortcut
+addEventListener("visibilitychange", () => { if (document.hidden && book.state === "open") prefs.set("pan", panAim ?? book.pan); });
+$("camBtn").onclick = () => { if (ui.modal) return; const c = $("cam"); c.value = ""; c.onchange = () => c.files.length && addPictures(c.files); c.click(); };
+const vv = window.visualViewport;
+if (vv) { const fit = () => { const st = document.documentElement.style; st.setProperty("--vh", vv.height + "px"); st.setProperty("--vt", vv.offsetTop + "px"); };
+  vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); fit(); }
+for (const [id, ordered] of [["ulBtn", false], ["olBtn", true]]) {
+  $(id).onpointerdown = (e) => e.preventDefault();              // keeps the keyboard open
+  $(id).onclick = () => { const v = wField.value, n = (v.match(/^\d+\. /gm) || []).length + 1;
+    wField.setRangeText((v && !v.endsWith("\n") ? "\n" : "") + (ordered ? n + ". " : "\u2022 "), v.length, v.length, "end"); wField.focus(); };
+}
+wField.addEventListener("beforeinput", (e) => {
+  if (e.inputType !== "insertLineBreak" && e.inputType !== "insertParagraph") return;
+  const at = wField.selectionStart, line = wField.value.slice(0, at).split("\n").pop(), m = /^(\u2022|(\d+)\.) (.*)/.exec(line);
+  if (!m) return;
+  e.preventDefault();
+  if (!m[3]) wField.setRangeText("", at - line.length, at, "end");   // empty item ends the list
+  else wField.setRangeText("\n" + (m[2] ? +m[2] + 1 + "." : "\u2022") + " ", at, wField.selectionEnd, "end");
+});
+if (location.search.includes("write")) setTimeout(async () => { await openDiary(); writeWin(); }, 600);
