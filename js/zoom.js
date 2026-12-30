@@ -114,8 +114,9 @@ async function tear() {
 
 field.addEventListener("input", () => { tally(); if (Z) prefs.set("draft", { id: Z.win.id, text: field.value }); });
 field.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); shut(true); }
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); shut(true); }
 });
+$("zOk").addEventListener("click", () => shut(true));
 day.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); shut(true); } });
 addEventListener("keydown", (e) => { if (Z && e.key === "Escape") { e.preventDefault(); shut(false); } }, true);
 dim.addEventListener("click", () => shut(true));

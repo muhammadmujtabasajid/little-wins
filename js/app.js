@@ -225,7 +225,40 @@ function taken(file) {
   }
   return file.lastModified > 0 && file.lastModified < Date.now() - 60000 ? new Date(file.lastModified).toISOString() : undefined;
 }
+// Long text is cut into page-sized parts, each saved as the next entry.
+function pieces(text, per = 22, max = 4) {
+  const lines = [];                                   // [words on one visual line, starts a new paragraph]
+  for (const para of String(text).split("\n")) {
+    let line = "", first = true;
+    for (let word of para.split(" ")) {
+      while (word.length > per) { if (line) { lines.push([line, first]); first = false; line = ""; } lines.push([word.slice(0, per), first]); first = false; word = word.slice(per); }
+      if (line && line.length + 1 + word.length > per) { lines.push([line, first]); first = false; line = word; }
+      else line = line ? line + " " + word : word;
+    }
+    lines.push([line, first]);
+  }
+  const out = [];
+  for (let i = 0; i < lines.length; i += max)
+    out.push(lines.slice(i, i + max).map(([t, f], j) => (j ? (f ? "\n" : " ") : "") + t).join("").trim());
+  return out.filter(Boolean);
+}
+const after = (iso, i) => new Date(new Date(iso).getTime() + i).toISOString();
 async function keep(entry, how = "show") {
+  const parts = entry.kind === "note" ? pieces(entry.text) : [];
+  if (parts.length < 2) return keepOne(entry, how);
+  const at = entry.createdAt || new Date().toISOString();
+  for (let i = 0; i < parts.length; i++) await keepOne({ ...entry, text: parts[i], createdAt: after(at, i) }, i < parts.length - 1 ? "quiet" : how);
+}
+async function saveText(w, text) {
+  const parts = w.kind === "note" ? pieces(text) : [];
+  if (parts.length < 2) return app.store.update(w, { text });
+  await app.store.update(w, { text: parts[0] });
+  for (let i = 1; i < parts.length; i++) app.wins.push(await app.store.add({ kind: "note", text: parts[i], createdAt: after(w.createdAt, i) }));
+  app.wins.sort(byDate);
+  whenIdle(() => setWins(app.wins, app.store, { jump: false }));
+  return w;
+}
+async function keepOne(entry, how = "show") {
   try {
     const w = await app.store.add(entry);
     app.wins.push(w);
@@ -315,7 +348,7 @@ function endWrite(save) {
   if (save && (blob || text)) keep(blob ? { kind: "screenshot", text, blob } : { kind: "note", text });
 }
 wField.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); endWrite(true); }
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); endWrite(true); }
   if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); endWrite(false); }
 });
 wField.addEventListener("paste", (e) => {
@@ -443,7 +476,7 @@ function restore(note) {
 
 initZoom({
   find: (id) => app.wins.find((w) => w.id === id),
-  save: (w, text) => app.store.update(w, { text }),
+  save: saveText,
   async redate(w, createdAt) {                        // the win moves to its new day, and the book turns to it
     try { await app.store.update(w, { createdAt }); } catch (e) { return say("could not change that day: " + (e.message || e)); }
     app.wins.sort(byDate);
@@ -662,7 +695,7 @@ function ask() {
   $("aList").replaceChildren(...app.wins.slice().reverse().map((w) => {
     const b = document.createElement("button");
     b.textContent = `${new Date(w.createdAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}: ${w.text || "(photo)"}`;
-    b.onclick = () => { closeAsk(); writeWin(); appendTo = w; $("wTitle").textContent = "Add to this entry"; };
+    b.onclick = async () => { closeAsk(); await Promise.all([flipTo(spreadOf(w)), panTo(pageOf(w), 420)]); openZoom(w.id); };
     return b;
   }));
   askEl.hidden = false;
