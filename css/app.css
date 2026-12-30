@@ -334,3 +334,6 @@ body.is-shut #bar { display: none; }
   #write #wTitle { font-size: 20px; margin-bottom: 4px; }
   #write #wHelp { display: none; }
 }
+/* carrying on the same day: start on the top line */
+.page .slot.text.cont { padding-top: calc(var(--u) * 1); }
+.page .slot.text.cont .written { top: 0; }
