@@ -1,8 +1,9 @@
 // Little Wins Artifact. One page, one window: shut book, open diary and everything between are states of it.
+import { savePage } from "./shot.js";
 import { $, clamp, lerp, easeInOutCubic, tween, prefs, wait, ui, phone, deviceWord } from "./util.js";
 import { book, SIZES, restPx, loadArt, draw, geometry, open, close, onBook, flash, stamp } from "./book.js";
 import { browserStorage, fileStorage, migrate } from "./storage.js";
-import { pages, patchCaption, setWins, placePages, show, latest, spreadCount } from "./pages.js";
+import { pages, patchCaption, setWins, placePages, show, latest, spreadCount, indexOf, total, reflow, snap } from "./pages.js";
 import { whenIdle, settled, flip, flipTo, turning, onStep, debug as turnDebug } from "./turn.js";
 import { initZoom, openZoom } from "./zoom.js";
 import { land } from "./add.js";
@@ -121,9 +122,9 @@ function panTo(v, ms = 420) {
   if (!phone() || from === v) { book.pan = v; return Promise.resolve(); }
   return tween(ms, (k) => { if (id === panRun) { book.pan = lerp(from, v, easeInOutCubic(k)); draw(); } });
 }
-const pageOf = (w) => (Math.max(0, app.wins.indexOf(w)) % 4 < 2 ? 0 : 1);
+const pageOf = (w) => (indexOf(w) % 4 < 2 ? 0 : 1);
 // The page with the next free place on a spread (or its last win, if it is full).
-const pageFor = (spread) => (clamp(app.wins.length - spread * 4, 0, 4) < 2 ? 0 : 1);
+const pageFor = (spread) => (clamp(total() - spread * 4, 0, 4) < 2 ? 0 : 1);
 // A swipe or an edge tap: to the other page of this spread, or a real turn to the next one.
 // Turning back from the very first page shuts the cover.
 onStep((dir) => {
@@ -145,6 +146,7 @@ async function openDiary() {
   const hovered = bookEl.classList.contains("hover");
   bookEl.classList.remove("hover");
   await open({ hovered });
+  whenIdle(reflow);
 }
 async function closeDiary() {
   if (book.state !== "open" || ui.modal) return;
@@ -212,7 +214,7 @@ bookEl.addEventListener("pointercancel", release);
 // ---------------------------------------------------------------- adding a win: drop, paste, write
 let chain = Promise.resolve();
 const byDate = (a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0);
-const spreadOf = (w) => Math.floor(Math.max(0, app.wins.indexOf(w)) / 4);
+const spreadOf = (w) => Math.floor(indexOf(w) / 4);
 // When a picture is from. A date in the file's name wins ("Screenshot 2026-11-23 at 4.58.30 PM.png", or any
 // name with 2026-11-23 in it), then the file's own date; one made just now is simply dated now.
 function taken(file) {
@@ -252,7 +254,7 @@ async function keep(entry, how = "show") {
 }
 async function saveText(w, text) {
   const parts = [];
-  if (parts.length < 2) return app.store.update(w, { text });
+  if (parts.length < 2) { const r = await app.store.update(w, { text }); whenIdle(reflow); return r; }
   await app.store.update(w, { text: parts[0] });
   for (let i = 1; i < parts.length; i++) app.wins.push(await app.store.add({ kind: "note", text: parts[i], createdAt: after(w.createdAt, i) }));
   app.wins.sort(byDate);
@@ -288,7 +290,7 @@ function addWin(data) {
   const files = [...(data.files || [])].filter((f) => f.type.startsWith("image/"));
   const text = files.length ? "" : (data.getData("text/plain") || "").trim();
   if (!files.length && !text) { flash("shake"); return; }
-  return files.length ? addPictures(files) : keep({ kind: "note", text: text.slice(0, 2000) });
+  return files.length ? addPictures(files) : keep({ kind: "note", text: text.slice(0, 20000) });
 }
 $("flat").addEventListener("lwa-press", (e) => {      // the pencilled frame on the next free place
   const t = e.detail.target;
@@ -464,7 +466,7 @@ function restore(note) {
       let n = 0;
       for (const w of data.wins) {
         if (app.wins.some((x) => x.createdAt === w.createdAt && x.kind === w.kind && x.text === (w.text || ""))) continue;
-        await app.store.add({ kind: w.kind === "screenshot" ? "screenshot" : "note", text: String(w.text || "").slice(0, 2000),
+        await app.store.add({ kind: w.kind === "screenshot" ? "screenshot" : "note", text: String(w.text || "").slice(0, 20000),
                               blob: w.image ? fromDataUrl(w.image) : null, createdAt: w.createdAt });
         n++;
       }
@@ -649,16 +651,10 @@ if (!app.wins.length && !prefs.get("example", null)) {
 await lightUp().catch(() => {});
 // A new version reloads the page: a half-typed note comes back where it was.
 const draft = prefs.get("draft", null), at = draft ? app.wins.findIndex((w) => w.id === draft.id) : -1;
-if (at >= 0 && book.state === "shut") { await openDiary(); whenIdle(() => { show(Math.floor(at / 4)); openZoom(draft.id, draft.text); }); }
+if (at >= 0 && book.state === "shut") { await openDiary(); whenIdle(() => { show(Math.floor(indexOf(app.wins[at]) / 4)); openZoom(draft.id, draft.text); }); }
 
 // Sit each written line centred between two ruled lines.
-function snapWritten() {
-  for (const el of document.querySelectorAll(".page .cap, .page .written")) {
-    el.style.marginTop = "";
-    const gap = parseFloat(getComputedStyle(el).lineHeight), base = parseFloat(getComputedStyle(el).marginTop);
-    if (gap && el.offsetParent) el.style.marginTop = base + ((gap - (el.offsetTop % gap)) % gap) + "px";
-  }
-}
+const snapWritten = () => snap(document.querySelectorAll(".page .cap, .page .written"));
 let snapQueued = false;
 const queueSnap = () => { if (!snapQueued) { snapQueued = true; requestAnimationFrame(() => { snapQueued = false; snapWritten(); }); } };
 new MutationObserver(queueSnap).observe($("flat"), { childList: true, subtree: true });
@@ -681,7 +677,7 @@ setSize(prefs.get("wsize", 2.2));
 var appendTo = null;
 const askEl = $("ask");
 async function addTo(w, more) {
-  const text = [w.text, more].filter(Boolean).join("\n").slice(0, 2000);
+  const text = [w.text, more].filter(Boolean).join("\n").slice(0, 20000);
   try { await app.store.update(w, { text }); } catch (e) { return say("could not add that: " + (e.message || e)); }
   w.text = text;
   patchCaption(w);
@@ -735,3 +731,7 @@ wField.addEventListener("beforeinput", (e) => {
   else wField.setRangeText("\n" + (m[2] ? +m[2] + 1 + "." : "\u2022") + " ", at, wField.selectionEnd, "end");
 });
 if (location.search.includes("write")) setTimeout(async () => { await openDiary(); writeWin(); }, 600);
+// text size or handwriting changed: lay the pages out again
+for (const id of ["smallBtn", "bigBtn", "look"]) $(id).addEventListener("click", () => setTimeout(() => whenIdle(reflow), 150));
+document.fonts.ready.then(() => whenIdle(reflow));
+$("shotBtn").addEventListener("click", () => { if (book.state === "open" && !ui.modal && !turning()) savePage().catch((e) => say("could not save the page: " + e.message)); });

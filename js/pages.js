@@ -17,9 +17,50 @@ export const slots = [$("slotL"), $("slotR")];
 const holder = $("pre");
 const built = new Map();                              // "spread:side" -> element
 
-export const written = () => Math.ceil(pages.wins.length / PER);          // spreads with something on them
+export const written = () => Math.ceil(total() / PER);          // spreads with something on them
 export const spreadCount = () => Math.max(1, written()) + BLANK;
 export const latest = () => Math.max(0, written() - 1);
+
+// Long writing runs on into the next free space, like a paper notebook. One entry, shown in as many parts as it needs.
+let items = [];
+export const total = () => items.length;
+export const indexOf = (w) => Math.max(0, items.findIndex((i) => i.id === w.id));
+export function snap(els) {
+  for (const el of els) {
+    el.style.marginTop = "";
+    const gap = parseFloat(getComputedStyle(el).lineHeight), base = parseFloat(getComputedStyle(el).marginTop);
+    if (gap && el.offsetParent) el.style.marginTop = base + ((gap - (el.offsetTop % gap)) % gap) + "px";
+  }
+}
+function fit(text, index) {
+  const side = index % 4 < 2 ? 0 : 1;
+  const page = make("div", "page " + (side ? "right" : "left"));
+  if (!side) page.append(make("div", "month", "may"));
+  const boxes = [0, 1].map(() => { const s = make("div", "slot text"), cap = make("div", "cap"), w = make("div", "written");
+    cap.append(make("span", "date", "\u00a0")); s.append(cap, w); page.append(s); return w; });
+  slots[side].append(page);
+  snap(page.querySelectorAll(".cap, .written"));
+  const box = boxes[index % 2];
+  const fits = (n) => { box.textContent = text.slice(0, n); return box.scrollHeight <= box.clientHeight + 1; };
+  let n = text.length;
+  if (box.clientHeight && !fits(n)) {
+    let lo = 1, hi = n;
+    while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); if (fits(mid)) lo = mid; else hi = mid - 1; }
+    const cut = Math.max(text.lastIndexOf(" ", lo), text.lastIndexOf("\n", lo));
+    n = cut > lo / 2 ? cut + 1 : lo;
+  }
+  page.remove();
+  return n;
+}
+function flow() {
+  items = [];
+  for (const w of pages.wins) {
+    if (w.kind === "screenshot" || !w.text) { items.push(w); continue; }
+    let rest = w.text, cont = false;
+    while (rest) { const n = fit(rest, items.length); items.push({ ...w, text: rest.slice(0, n), cont }); rest = rest.slice(n); cont = true; }
+  }
+}
+export const reflow = () => setWins(pages.wins, pages.store, { jump: false });
 
 const make = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -38,9 +79,9 @@ function size(img, win) {
 function slot(win, index) {
   const s = make("div", "slot");
   s.dataset.id = win.id;
-  if (pages.pending === win.id) s.classList.add("pending");
+  if (pages.pending === win.id && !win.cont) s.classList.add("pending");
   const d = new Date(win.createdAt);
-  const date = make("span", "date", `${DAYS[d.getDay()]} ${d.getDate()}`);
+  const date = make("span", "date", win.cont ? "\u00a0" : `${DAYS[d.getDay()]} ${d.getDate()}`);
   if (win.kind === "screenshot" && win.image) {
     const print = make("div", "print");
     print.style.setProperty("--tilt", TILT[index % 4] + "deg");
@@ -73,15 +114,15 @@ function slot(win, index) {
 function build(spread, side) {
   const el = make("div", "page " + (side ? "right" : "left"));
   const first = spread * PER + side * 2;
-  const wins = pages.wins.slice(first, first + 2);
+  const wins = items.slice(first, first + 2);
   if (side === 0) {
-    const lead = pages.wins[spread * PER];
+    const lead = items[spread * PER];
     el.append(make("div", "month", lead ? MONTHS[new Date(lead.createdAt).getMonth()] : ""));
   }
   wins.forEach((w, i) => el.append(slot(w, side * 2 + i)));
   for (let i = wins.length; i < 2; i++) {
     const s = make("div", "slot empty");
-    if (first + i === pages.wins.length) {             // the next free place: a pencilled frame that takes a picture
+    if (first + i === items.length) {             // the next free place: a pencilled frame that takes a picture
       s.classList.add("next");
       const b = make("div", "plus");
       b.append(make("span", "cross", "+"), make("span", null, "add a win"));
@@ -140,6 +181,7 @@ export function setWins(wins, store, { jump = true } = {}) {
   pages.wins = wins; pages.store = store;
   for (const el of built.values()) el.remove();
   built.clear();
+  flow();
   slots.forEach((s) => s.replaceChildren());
   show(jump ? latest() : pages.spread);
 }
