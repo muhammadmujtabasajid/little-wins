@@ -54,7 +54,7 @@ function start(id, draft) {
         tilt: shot ? parseFloat(src.style.getPropertyValue("--tilt")) || 0 : 0, closing: false };
   Object.assign(card.style, { width: W + "px", height: H + "px", left: to.x - W / 2 + "px", top: to.y - H / 2 + "px", opacity: 1 });
   Object.assign(note.style, { top: to.y + H / 2 + 14 + "px", width: Math.max(260, Math.min(W, 560)) + "px" });
-  field.maxLength = shot ? 280 : Math.max(280, win.text.length);
+  field.maxLength = shot ? 280 : 20000;
   field.placeholder = shot ? "add a note" : "";
   field.value = draft ?? win.text;
   day.value = ymd(new Date(win.createdAt)); day.max = ymd(new Date());
