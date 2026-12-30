@@ -326,4 +326,11 @@ body.is-shut #bar { display: none; }
 #wField { height: min(34vh, calc(var(--vh, 100dvh) - 190px)); min-height: 60px; overflow-y: auto; }
 #wList { display: flex; gap: 8px; margin: 6px 0; }
 #wList button { padding: 6px 12px; border: 1px solid #998; border-radius: 99px; background: none; color: #222; }
-.page .slot.text .written { flex: 1; min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
+.page .slot.text .written { flex: 1; min-height: 0; overflow: hidden; }
+/* the writing slip sits at the top, clear of the keyboard */
+@media (pointer: coarse) {
+  #write #wCard { top: calc(8px + env(safe-area-inset-top, 0px)); translate: -50% 0; rotate: none; width: 94vw; padding: 12px; }
+  #write #wField { height: max(80px, min(28vh, calc(var(--vh, 100vh) - 200px))); }
+  #write #wTitle { font-size: 20px; margin-bottom: 4px; }
+  #write #wHelp { display: none; }
+}
