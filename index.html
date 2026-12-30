@@ -42,7 +42,7 @@
   <div id="zDim"></div>
   <div id="zCard"><img id="zImg" alt="" draggable="false"></div>
   <div id="zNote">
-    <textarea id="zField" rows="2" maxlength="2000" placeholder="add a note" aria-label="Note"></textarea>
+    <textarea id="zField" rows="2" maxlength="20000" placeholder="add a note" aria-label="Note"></textarea>
     <div id="zBar"><input id="zDate" type="date" aria-label="Day of this win"><span id="zCount"></span><button id="zOk" type="button">&#10003; save</button><button id="zDel" type="button">tear it out</button><span id="zSure" hidden>remove this win? <button id="zYes" type="button">yes</button> <button id="zNo" type="button">no</button></span></div>
   </div>
 </div>
@@ -50,7 +50,7 @@
   <div id="wCard">
     <div id="wTitle">What went well?</div>
     <img id="wPic" alt="" hidden>
-    <textarea id="wField" rows="3" maxlength="2000" aria-label="What went well?"></textarea>
+    <textarea id="wField" rows="3" maxlength="20000" aria-label="What went well?"></textarea>
     <div id="wList"><button id="ulBtn" type="button">&bull; list</button><button id="olBtn" type="button">1. list</button></div>
     <button id="wOk" type="button" aria-label="Save">&#10003; save</button>
     <div id="wHelp">enter starts a new line &middot; tap save when done</div>
@@ -67,7 +67,7 @@
 </div>
 <div id="find" class="hit" hidden><div id="fCard"><input id="fField" type="search" placeholder="word, date, month or day" aria-label="Search"><div id="fList"></div><button id="fClose" type="button">close</button></div></div>
 <div id="ask" class="hit" hidden><div id="aCard"><button id="aNew" type="button">+ new entry</button><div>or add to an older one:</div><div id="aList"></div><button id="aNo" type="button">cancel</button></div></div>
-<div id="bar" class="hit"><button id="writeBtn" type="button">&#9998; write</button><button id="picBtn" type="button">+ photo</button><button id="camBtn" type="button">camera</button><button id="findBtn" type="button">search</button><button id="smallBtn" type="button" aria-label="Smaller text">A&minus;</button><button id="bigBtn" type="button" aria-label="Bigger text">A+</button><button id="twoBtn" type="button">1 / 2 pages</button></div>
+<div id="bar" class="hit"><button id="writeBtn" type="button">&#9998; write</button><button id="picBtn" type="button">+ photo</button><button id="camBtn" type="button">camera</button><button id="shotBtn" type="button">save page</button><button id="findBtn" type="button">search</button><button id="smallBtn" type="button" aria-label="Smaller text">A&minus;</button><button id="bigBtn" type="button" aria-label="Bigger text">A+</button><button id="twoBtn" type="button">1 / 2 pages</button></div>
 <input id="pick" type="file" accept=".json,application/json" hidden>
 <input id="cam" type="file" accept="image/*" capture="environment" hidden>
 <input id="pics" type="file" accept="image/*" multiple hidden>
