@@ -32,12 +32,14 @@ export function snap(els) {
     if (gap && el.offsetParent) el.style.marginTop = base + ((gap - (el.offsetTop % gap)) % gap) + "px";
   }
 }
-function fit(text, index, full) {
+function fit(text, index, full, fresh) {
   const side = index % 4 < 2 ? 0 : 1;
   const page = make("div", "page " + (side ? "right" : "left"));
-  if (!side) page.append(make("div", "month", "may"));
-  const boxes = (full ? [0] : [0, 1]).map(() => { const s = make("div", "slot text"), cap = make("div", "cap"), w = make("div", "written");
-    cap.append(make("span", "date", "\u00a0")); s.append(cap, w); page.append(s); return w; });
+  if (!side && index % 4 === 0 && fresh) page.append(make("div", "month", "may"));
+  let boxes_i = 0;
+  const boxes = (full ? [0] : [0, 1]).map(() => { const dated = fresh && (full || index % 2 === boxes_i++);
+    const s = make("div", dated ? "slot text" : "slot text cont"), cap = make("div", "cap"), w = make("div", "written");
+    cap.append(make("span", "date", "\u00a0")); if (dated) s.append(cap); s.append(w); page.append(s); return w; });
   slots[side].append(page);
   snap(page.querySelectorAll(".cap, .written"));
   const box = boxes[full ? 0 : index % 2];
@@ -55,15 +57,19 @@ function fit(text, index, full) {
 function flow() {
   items = [];
   for (const w of pages.wins) {
-    if (w.kind === "screenshot" || !w.text) { items.push(w); continue; }
+    if (w.kind === "screenshot" || !w.text) { items.push({ ...w, fresh: newDay(w, items.at(-1)) }); continue; }
     let rest = w.text, cont = false;
-    while (rest) { let n = fit(rest, items.length), full = false;
-      if (n < rest.length && items.length % 2 === 0) { full = true; n = fit(rest, items.length, true); }   // long writing gets the whole page
-      items.push({ ...w, text: rest.slice(0, n), cont });
+    while (rest) { const fresh = !cont && newDay(w, items.at(-1));
+      let n = fit(rest, items.length, false, fresh), full = false;
+      if (n < rest.length && items.length % 2 === 0) { full = true; n = fit(rest, items.length, true, fresh); }   // long writing gets the whole page
+      items.push({ ...w, text: rest.slice(0, n), cont, fresh });
       if (full) items.push({ id: w.id, createdAt: w.createdAt, filler: true }); rest = rest.slice(n); cont = true; }
   }
 }
 export const reflow = () => setWins(pages.wins, pages.store, { jump: false });
+
+const day = (w) => new Date(w.createdAt).toDateString();
+const newDay = (w, prev) => !w.cont && (!prev || day(w) !== day(prev));
 
 const make = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -84,7 +90,7 @@ function slot(win, index) {
   s.dataset.id = win.id;
   if (pages.pending === win.id && !win.cont) s.classList.add("pending");
   const d = new Date(win.createdAt);
-  const date = make("span", "date", win.cont ? "\u00a0" : `${DAYS[d.getDay()]} ${d.getDate()}`);
+  const date = make("span", "date", !win.fresh ? "" : `${DAYS[d.getDay()]} ${d.getDate()}`);
   if (win.kind === "screenshot" && win.image) {
     const print = make("div", "print");
     print.style.setProperty("--tilt", TILT[index % 4] + "deg");
@@ -107,8 +113,8 @@ function slot(win, index) {
     s.append(print, cap);
   } else {                                           // a text-only win is written straight onto the page
     s.classList.add("text");
-    s.append(make("div", "cap", null), make("div", "written", win.text));
-    s.firstChild.append(date);
+    if (win.fresh) { const cap = make("div", "cap"); cap.append(date); s.append(cap); } else s.classList.add("cont");
+    s.append(make("div", "written", win.text));
   }
   return s;
 }
@@ -120,7 +126,7 @@ function build(spread, side) {
   const wins = items.slice(first, first + 2);
   if (side === 0) {
     const lead = items[spread * PER];
-    el.append(make("div", "month", lead ? MONTHS[new Date(lead.createdAt).getMonth()] : ""));
+    if (!lead || lead.fresh) el.append(make("div", "month", lead ? MONTHS[new Date(lead.createdAt).getMonth()] : ""));
   }
   wins.forEach((w, i) => { if (!w.filler) el.append(slot(w, side * 2 + i)); });
   for (let i = wins.length; i < 2; i++) {

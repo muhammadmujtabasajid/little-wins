@@ -56,8 +56,8 @@ function pickFont(after) {
 }
 
 export function applyLook() {
-  flat.dataset.rule = prefs.get("rule", "dots");
-  const hand = prefs.get("hand", "Mansalva");
+  flat.dataset.rule = prefs.get("rule", "lines");
+  const hand = prefs.get("hand", "Kalam");
   document.documentElement.style.setProperty("--hand", `"${hand}", "Mansalva", "Noteworthy", "Bradley Hand", cursive`);
 }
 
@@ -92,8 +92,8 @@ function mark() { markLook(); }
 export function markLook() {
   const panel = document;
   for (const b of panel.querySelectorAll("[data-cover]")) b.classList.toggle("on", b.dataset.cover === book.color);
-  for (const b of panel.querySelectorAll("[data-rule]")) b.classList.toggle("on", b.dataset.rule === prefs.get("rule", "dots"));
-  for (const b of panel.querySelectorAll("[data-hand]")) b.classList.toggle("on", b.dataset.hand === prefs.get("hand", "Mansalva"));
+  for (const b of panel.querySelectorAll("[data-rule]")) b.classList.toggle("on", b.dataset.rule === prefs.get("rule", "lines"));
+  for (const b of panel.querySelectorAll("[data-hand]")) b.classList.toggle("on", b.dataset.hand === prefs.get("hand", "Kalam"));
 }
 
 export async function coverButtons() {

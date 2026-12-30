@@ -735,3 +735,4 @@ if (location.search.includes("write")) setTimeout(async () => { await openDiary(
 for (const id of ["smallBtn", "bigBtn", "look"]) $(id).addEventListener("click", () => setTimeout(() => whenIdle(reflow), 150));
 document.fonts.ready.then(() => whenIdle(reflow));
 $("shotBtn").addEventListener("click", () => { if (book.state === "open" && !ui.modal && !turning()) savePage().catch((e) => say("could not save the page: " + e.message)); });
+document.fonts.addEventListener("loadingdone", () => whenIdle(reflow));
