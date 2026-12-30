@@ -319,3 +319,11 @@ body { background: #6b5a48; min-height: 100vh; }
 @media (min-width: 700px) { #twoBtn { display: none; } }
 
 #zOk { padding: 6px 16px; border: 0; border-radius: 999px; background: #fdf8ea; color: #222; font-size: 15px; cursor: pointer; }
+
+body.is-shut #bar { display: none; }
+#write, #zoom { top: var(--vt, 0px); bottom: auto; height: var(--vh, 100dvh); }
+#wCard { top: 50%; max-height: calc(var(--vh, 100dvh) - 16px); overflow-y: auto; }
+#wField { height: min(34vh, calc(var(--vh, 100dvh) - 190px)); min-height: 60px; overflow-y: auto; }
+#wList { display: flex; gap: 8px; margin: 6px 0; }
+#wList button { padding: 6px 12px; border: 1px solid #998; border-radius: 99px; background: none; color: #222; }
+.page .slot.text .written { flex: 1; min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
