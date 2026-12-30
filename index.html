@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Little Wins</title>
+<title>Diary</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#222222">
-<meta name="claude:search" content="Little Wins Artifact is a black pocket diary that lies shut on a desk and opens when clicked. You drop or paste screenshots of good moments onto it and they are kept in the diary. It looks like a physical notebook with an elastic band and a red ribbon. Also described as a wins journal, gratitude notebook or screenshot scrapbook.">
+<meta name="claude:search" content="Diary is a black pocket diary that lies shut on a desk and opens when clicked. You drop or paste screenshots of good moments onto it and they are kept in the diary. It looks like a physical notebook with an elastic band and a red ribbon. Also described as a wins journal, gratitude notebook or screenshot scrapbook.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mansalva&family=Caveat&family=Kalam&family=Patrick+Hand&family=Indie+Flower&family=Dancing+Script&family=Shadows+Into+Light&display=swap">
 <link rel="stylesheet" href="css/app.css">
@@ -51,6 +51,7 @@
     <div id="wTitle">What went well?</div>
     <img id="wPic" alt="" hidden>
     <textarea id="wField" rows="3" maxlength="2000" aria-label="What went well?"></textarea>
+    <div id="wList"><button id="ulBtn" type="button">&bull; list</button><button id="olBtn" type="button">1. list</button></div>
     <button id="wOk" type="button" aria-label="Save">&#10003; save</button>
     <div id="wHelp">enter starts a new line &middot; tap save when done</div>
   </div>
@@ -58,7 +59,7 @@
 <div id="hello" class="hit" hidden>
   <div id="hTitle">hello.</div>
   <p>This is a diary for the good moments: a kind message, a green build, a finished run. Drop or paste a screenshot on the book and it gets taped in.</p>
-  <label class="hrow"><span>call it</span><input id="hName" maxlength="28" placeholder="little wins" autocomplete="off" spellcheck="false"></label>
+  <label class="hrow"><span>call it</span><input id="hName" maxlength="28" placeholder="diary" autocomplete="off" spellcheck="false"></label>
   <div class="hrow"><span>cover</span><div id="hCovers" class="hopts"></div></div>
   <div class="hrow"><span>writing</span><div id="hFonts" class="lfonts"></div></div>
   <p id="hWhere">Your wins stay on this computer, inside this app. Nothing is uploaded or synced, so back up now and then: it is under &ldquo;Aa&rdquo; on the page, with all of this.</p>
@@ -66,8 +67,9 @@
 </div>
 <div id="find" class="hit" hidden><div id="fCard"><input id="fField" type="search" placeholder="word, date, month or day" aria-label="Search"><div id="fList"></div><button id="fClose" type="button">close</button></div></div>
 <div id="ask" class="hit" hidden><div id="aCard"><button id="aNew" type="button">+ new entry</button><div>or add to an older one:</div><div id="aList"></div><button id="aNo" type="button">cancel</button></div></div>
-<div id="bar" class="hit"><button id="writeBtn" type="button">&#9998; write</button><button id="picBtn" type="button">+ photo</button><button id="findBtn" type="button">search</button><button id="smallBtn" type="button" aria-label="Smaller text">A&minus;</button><button id="bigBtn" type="button" aria-label="Bigger text">A+</button><button id="twoBtn" type="button">1 / 2 pages</button></div>
+<div id="bar" class="hit"><button id="writeBtn" type="button">&#9998; write</button><button id="picBtn" type="button">+ photo</button><button id="camBtn" type="button">camera</button><button id="findBtn" type="button">search</button><button id="smallBtn" type="button" aria-label="Smaller text">A&minus;</button><button id="bigBtn" type="button" aria-label="Bigger text">A+</button><button id="twoBtn" type="button">1 / 2 pages</button></div>
 <input id="pick" type="file" accept=".json,application/json" hidden>
+<input id="cam" type="file" accept="image/*" capture="environment" hidden>
 <input id="pics" type="file" accept="image/*" multiple hidden>
 <script type="module" src="js/app.js"></script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js"); navigator.storage?.persist?.();</script>
