@@ -32,15 +32,15 @@ export function snap(els) {
     if (gap && el.offsetParent) el.style.marginTop = base + ((gap - (el.offsetTop % gap)) % gap) + "px";
   }
 }
-function fit(text, index) {
+function fit(text, index, full) {
   const side = index % 4 < 2 ? 0 : 1;
   const page = make("div", "page " + (side ? "right" : "left"));
   if (!side) page.append(make("div", "month", "may"));
-  const boxes = [0, 1].map(() => { const s = make("div", "slot text"), cap = make("div", "cap"), w = make("div", "written");
+  const boxes = (full ? [0] : [0, 1]).map(() => { const s = make("div", "slot text"), cap = make("div", "cap"), w = make("div", "written");
     cap.append(make("span", "date", "\u00a0")); s.append(cap, w); page.append(s); return w; });
   slots[side].append(page);
   snap(page.querySelectorAll(".cap, .written"));
-  const box = boxes[index % 2];
+  const box = boxes[full ? 0 : index % 2];
   const fits = (n) => { box.textContent = text.slice(0, n); return box.scrollHeight <= box.clientHeight + 1; };
   let n = text.length;
   if (box.clientHeight && !fits(n)) {
@@ -57,7 +57,10 @@ function flow() {
   for (const w of pages.wins) {
     if (w.kind === "screenshot" || !w.text) { items.push(w); continue; }
     let rest = w.text, cont = false;
-    while (rest) { const n = fit(rest, items.length); items.push({ ...w, text: rest.slice(0, n), cont }); rest = rest.slice(n); cont = true; }
+    while (rest) { let n = fit(rest, items.length), full = false;
+      if (n < rest.length && items.length % 2 === 0) { full = true; n = fit(rest, items.length, true); }   // long writing gets the whole page
+      items.push({ ...w, text: rest.slice(0, n), cont });
+      if (full) items.push({ id: w.id, createdAt: w.createdAt, filler: true }); rest = rest.slice(n); cont = true; }
   }
 }
 export const reflow = () => setWins(pages.wins, pages.store, { jump: false });
@@ -119,7 +122,7 @@ function build(spread, side) {
     const lead = items[spread * PER];
     el.append(make("div", "month", lead ? MONTHS[new Date(lead.createdAt).getMonth()] : ""));
   }
-  wins.forEach((w, i) => el.append(slot(w, side * 2 + i)));
+  wins.forEach((w, i) => { if (!w.filler) el.append(slot(w, side * 2 + i)); });
   for (let i = wins.length; i < 2; i++) {
     const s = make("div", "slot empty");
     if (first + i === items.length) {             // the next free place: a pencilled frame that takes a picture
